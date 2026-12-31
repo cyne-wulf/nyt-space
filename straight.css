@@ -1,0 +1,60 @@
+/* The way into the Timeline from a cloud of its own photos (straight.js). Only there while somebody is on that way: the page asks for this file
+   itself, and once they've arrived nothing of it is left. ahead: on the way, or just there. aloft: the cloud is what's drawn */
+.ahead{overscroll-behavior:none;overflow-anchor:none}
+.ahead .sky{height:100lvh;z-index:4;background:var(--bg);cursor:grab;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none} /* as tall as the window gets once a phone's address bar is gone, or all the photos would change their size at that moment */
+.ahead.gone .sky{cursor:auto}
+.ahead.turning .sky{cursor:grabbing}
+.ahead:not(.aloft) .sky{visibility:hidden}
+.ahead .near{position:absolute;inset:0}
+/* Until straight.js has put everything in its place */
+.aloft:not(.up) :is(.bar,.rail,.strip){visibility:hidden}
+/* Keep the real page in place, even while measuring. The space after it is the length of the flight. Only the spacer needs
+   that length. Avoid making every photo inherit it on resize or when the cloud goes away. */
+@property --run{syntax:"<length>";inherits:false;initial-value:0px}
+.ahead>body{position:sticky;top:0}
+.ahead::after{--run:inherit;content:"";display:block;height:var(--run)}
+.aloft .rail{--quiet:var(--dim);--bright:var(--fg)}
+.aloft :is(.bar,.rail,.strip){pointer-events:none}
+.aloft :is(.bar .menu,.site),.aloft.menu-open .rail{pointer-events:auto}
+/* The opaque sky covers the page. Bring only the projected headings above it. Changing visibility or pointer events on
+   the whole gallery would make the browser restyle every photo when the sky goes away. */
+.aloft:not(.up) main{opacity:0}
+.aloft .holds{position:relative;z-index:auto}
+/* At the join the page owns the stroke. Fade the labels and stops around it, leaving the line and its first ring solid. */
+.aloft .rail>:is(.way,.foot){opacity:var(--come,0)}
+.aloft .strip{opacity:0}
+.aloft.joined .strip{opacity:1;background:linear-gradient(var(--line),var(--line)) 1rem calc(.55rem + 7px) / calc(100% - 1rem) 3px no-repeat var(--bg)}
+.aloft.joined .way{
+  opacity:1;
+  --shown:calc(var(--come,0)*100%);
+  --dim:color-mix(in srgb,var(--quiet) var(--shown),transparent);
+  --fg:color-mix(in srgb,var(--bright) var(--shown),transparent)
+}
+.aloft.joined .way .dot{opacity:calc(var(--come,0)*var(--k,1))}
+.aloft.joined .way .y:first-child>a>.dot{opacity:1}
+/* The menu, opened in the cloud, lies on top of everything */
+.aloft.menu-open .rail{--come:1!important}
+.aloft.menu-open .rail>:is(.site,.way,.foot,.close){opacity:1!important;visibility:visible!important}
+.ahead :is(.site,.menu){--glow:color-mix(in srgb,var(--bg) calc((1 - var(--words,0))*100%),transparent);text-shadow:0 0 .7em var(--glow),0 0 .2em var(--glow)} /* bright photos fly by behind them */
+.ahead .title{margin:0;font-weight:700} /* as heavy as on the front page, where it's a heading */
+.ahead .hint:not([style]){visibility:hidden}
+/* It's there for "Scroll", and leaves with it */
+.ahead .sky::after{content:"";position:absolute;z-index:30000;inset:auto 0 0;height:24%;background:linear-gradient(transparent,rgb(18 17 19/.9));pointer-events:none;transition:opacity .4s}
+.ahead.gone .sky::after{opacity:0}
+@media(min-width:801px){
+.ahead .bar{display:flex;position:absolute;inset:.6rem 0 auto auto;background:none;box-shadow:none}
+.ahead .bar .site{display:none}
+.ahead:not(.aloft) .bar{display:none}
+.ahead .wrap{min-height:100vh}
+.aloft .rail{z-index:9}
+.ahead main{grid-column:2}
+.aloft.menu-open .rail{position:fixed;z-index:25;inset:0 0 0 auto;height:auto;width:19rem;padding:1.05rem 1.5rem 1.5rem;background:var(--bg);box-shadow:0 0 0 100vmax rgb(11 10 12/.6);animation:slide .2s cubic-bezier(.2,.8,.3,1)}
+.aloft .close{position:absolute;right:1.5rem;top:1rem;font-weight:500}
+.aloft.menu-open .close{display:block}
+}
+@media(max-width:800px){
+.aloft .bar{background:none;box-shadow:none}
+.aloft:not(.joined) .menu{background:none}
+}
+/* Whoever comes from inside the site has seen the name: for them it begins in the cloud */
+.familiar .hero{visibility:hidden}

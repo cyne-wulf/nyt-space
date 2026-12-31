@@ -1,0 +1,1111 @@
+@font-face{font-family:"Hanken Grotesk";src:url(fonts/hanken-grotesk.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@view-transition{navigation:auto}
+
+:root{--bg:#121113;--fg:#ece9ec;--dim:#a29ca4;--line:#d355c4;--lock:#6dff8b;--rail:15rem;--bar:3.5rem;--gap:.6rem;--high:100svh} /* the window without what the address bar of a phone covers, or photos would change their size as it comes and goes */
+*{box-sizing:border-box}
+html{background:var(--bg);scrollbar-color:#4a454c var(--bg);-webkit-tap-highlight-color:transparent}
+/* Safari 26 and 27 crash if a page gets its scroll bar while it's taking the other one's place. So there it has one from the start, also
+   with nothing to scroll. Only Safari knows this kind of hyphens */
+@supports (-webkit-hyphens:none){html{overflow-y:scroll}}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 1rem/1.5 "Hanken Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+/* Whatever you press dims at once, so you know it was felt */
+:where(a,button,summary){transition:opacity .15s}
+:where(a,button,summary):active{opacity:.55;transition-duration:0s}
+figure>a:active{opacity:.8}
+:focus-visible{outline:2px solid var(--line);outline-offset:3px}
+img{display:block;width:100%;height:auto}
+.hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* The rail: one line through the years, the trips of the year you're in, and the stops of the trip you're in (site.js) */
+.wrap{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);gap:0 2.5rem;padding:0 1.5rem}
+.rail{position:sticky;top:0;height:100dvh;padding:1.5rem 0;display:flex;flex-direction:column;view-transition-name:rail}
+.site{font-weight:700;font-size:1.15rem;text-decoration:none}
+/* It fades out above the links if there's more of it than fits (--over, layout.js). The padding is as tall as the fade, so the
+   last year scrolls clear of it */
+.way{--fade:min(4rem,var(--over,4rem));flex:1;min-height:0;margin-top:1.4rem;padding-top:.5rem;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;mask:linear-gradient(transparent,#000 .5rem calc(100% - var(--fade)),transparent)}
+.way>div{position:relative;padding-bottom:var(--fade);contain:layout}
+.way svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.way path{fill:none;stroke:var(--line);stroke-width:3}
+.way ol,.strip ol{list-style:none;margin:0;padding:0}
+.way li{position:relative}
+.way a{position:relative;display:flex;justify-content:space-between;align-items:baseline;gap:.75rem;color:var(--dim);text-decoration:none}
+.way a>span{font-size:.88rem;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
+.y>a{padding:.5rem 0 .5rem 2.05rem;font-size:1.3rem;font-weight:700;letter-spacing:-.015em;line-height:1.35;font-variant-numeric:tabular-nums}
+.way ol ol{display:none}
+.way .open>ol{display:block}
+.strip .shut>ol{display:none}
+.way .y>ol{padding:calc(.1rem*var(--k,1)) 0 calc(.75rem*var(--k,1))}
+.trip>a{padding:.25rem 0 .25rem 2.05rem}
+.trip.aside>a{font-size:.9rem}
+.stop>a{padding:.1rem 0 .1rem calc(2.05rem + 1rem*var(--k,1));font-size:.92rem}
+.way .trip>ol{padding:calc(.15rem*var(--k,1)) 0 calc(.35rem*var(--k,1))}
+/* While a list opens (--k goes from 0 to 1) its dots come out of the one they belong to, and then their names show. --h: how tall
+   each line is. Both are from site.js */
+.way ol ol>li{display:flow-root}
+.way ol ol>li>a{margin-block:calc(var(--h,0px)*(var(--k,1) - 1)/2)}
+:is(.way,.strip) ol ol .dot{opacity:var(--k,1)}
+:is(.way,.strip) ol ol>li>a>:not(.dot){opacity:calc(max(0,var(--k,1) - .4)*max(0,var(--k,1) - .4)/.36)}
+:is(.way,.strip) b{font-weight:inherit}
+.way .trip.on>a{font-weight:700}
+.way .on>a,.strip .on>a,.way a:is([aria-current]){color:var(--fg)}
+.trip-page .y.on>a{color:var(--dim)} /* there the trip counts, not its year */
+.dot{position:absolute;border:3px solid var(--line);border-radius:50%;background:var(--bg)}
+.way .dot{left:3px;top:50%;width:11px;height:11px;margin-top:-5.5px}
+.way .y>a>.dot{left:0;width:17px;height:17px;margin-top:-8.5px;border-width:3.5px}
+.way .stop>a>.dot{left:calc(3px + 18px*var(--k,1))}
+/* What isn't on the Timeline has no ring, only a mark that starts on the line */
+.way .aside>a>.dot{left:8.5px;width:8px;height:3px;margin-top:-1.5px;border:0;border-radius:0;background:var(--line)}
+.way .stop.aside>a>.dot{left:calc(8.5px + 18px*var(--k,1))}
+.bead{position:absolute;visibility:hidden;width:11px;height:11px;border-radius:50%;background:var(--fg);pointer-events:none;will-change:transform}
+.bead[style]{visibility:visible}
+.way .bead{left:-5.5px;top:-5.5px}
+/* Opens a year. The one that's open has none */
+.more{position:absolute;right:0;top:0;width:2.6rem;height:2.75rem;color:var(--dim)}
+.more::before,.more::after{content:"";position:absolute;right:0;top:50%;width:15px;height:2.2px;margin-top:-1px;background:currentColor}
+.more::after{rotate:90deg}
+.open>.more{display:none}
+/* A page with a rail beside it: everything fits a little closer, and the sign only shows where you point */
+@media(min-width:801px){
+.trip-page .y>a{padding-block:.36rem}
+.trip-page .trip>a{padding-block:.16rem}
+.trip-page .stop>a{padding-block:0}
+.more{opacity:0;transition:opacity .12s}
+.more:focus-visible{opacity:1}
+.timeline .y:not(.shut) .more{display:none}
+}
+.foot{padding-top:1rem;display:grid;justify-items:end;gap:.2rem;color:var(--dim);font-size:.93rem}
+.foot a{text-decoration:none}
+.foot [aria-current],.foot [aria-pressed=true]{color:var(--fg)}
+.foot button{text-decoration:underline;text-decoration-color:transparent;text-underline-offset:.25em}
+.foot button[aria-pressed=true]{text-decoration-color:var(--line);text-decoration-thickness:3px}
+
+/* A trip */
+main{padding:1.5rem 0 5rem;min-width:0}
+h1,.leg>h3{font-size:clamp(3.4rem,8.4vw,7.5rem);line-height:.9;letter-spacing:-.04em;margin:0 0 .85rem -.04em;font-weight:700;text-wrap:balance}
+.sum{color:var(--dim);margin:0 0 3.5rem;max-width:60ch}
+/* What the photographer says about a trip, one of its shoots, or a photo. A photo's shows once it's open */
+.saying{margin:0;max-width:33em;font-family:"Hanken Grotesk","Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;font-size:1.25rem;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere;text-wrap:pretty}
+main>.saying{margin-bottom:1.1rem}
+h1+.saying{padding-top:.4rem}
+section>.saying{margin:-.3rem 0 1.1rem;font-size:1.06rem}
+.saying+.saying{margin-top:-.5rem}
+:is(figcaption,.tip) .saying{display:none}
+section,.leg,.shoot{scroll-margin-top:1.5rem}
+section{margin-bottom:4rem}
+section>header,.shoot>header{display:flex;flex-wrap:wrap;gap:0 1rem;align-items:baseline;margin-bottom:.8rem}
+h2,.shoot h4{margin:0;font-size:1.6rem;line-height:1.25;font-weight:700;letter-spacing:-.015em}
+h2 a,.leg>h3 a,.shoot h4 a{text-decoration:none}
+section>header p,.shoot>header p{margin:0;color:var(--dim)}
+.grouped-with{color:var(--dim);margin:0 0 1rem}
+.grouped-with a{color:var(--fg);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:.24em}
+.row{display:flex;flex-wrap:wrap;align-items:start;gap:var(--gap)}
+.row::after{content:"";flex:1000 0 0}
+figure{position:relative;isolation:isolate;display:grid;container-type:inline-size;overflow:clip;margin:0;background:var(--c);scroll-margin-top:5rem}
+figure>*{grid-area:1/1;min-width:0}
+figure>a{display:block}
+figure>a:focus-visible{outline-offset:-2px;outline-width:3px}
+/* A photo that's still on its way, out of focus (soft.js). The copy is a dot larger all round, as its place can end within one. Both are
+   behind what else is there, so you still see which one has the focus. With a color behind it, Chrome draws a photo that's coming into
+   focus just as sharp as afterwards. A place that has a picture of its own keeps that one until then */
+figure>a>canvas{position:absolute;z-index:-1;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px)}
+figure>a>img[data-soft]{opacity:0}
+figure>a>img[data-soft=in]{position:relative;z-index:-1;background:var(--c)}
+figure[style*="url("]>a>canvas{display:none}
+.row figure{flex:calc(var(--r)*10) 1 calc(var(--r)*21rem)}
+.row figure[style*=width]{flex:none} /* its row has been worked out (layout.js) */
+
+/* Frames of one moment share a place. Only Edit mode has the ribbon of small ones below. */
+.moment{--near:min(5px,var(--gap));--h:clamp(3.5rem,17cqw/var(--r),5.5rem);position:relative;isolation:isolate;flex:calc(var(--r)*10) 1 calc(var(--r)*21rem);align-self:stretch;display:flex;flex-direction:column;min-width:0;container-type:inline-size}
+.moment[style*=width]{flex:none}
+.large{--place:var(--r);flex:1 0 auto;min-height:0;display:grid;grid-template:100%/100%;aspect-ratio:var(--r);pointer-events:none}
+.row .large figure{grid-area:1/1;grid-template:100%/100%;visibility:hidden;pointer-events:auto;transition:margin-bottom .24s cubic-bezier(.2,.8,.2,1)}
+.row .large :is(.on,.was){visibility:visible}
+.shows .large figure{margin-bottom:calc(var(--h) + var(--near))}
+.large .was figcaption{visibility:hidden} /* what's written on the two would lie over each other */
+.large figure:not(.on,.was) img{display:none} /* or the browser would fetch it at once, and the photos you see would wait for that */
+.large .on{z-index:1}
+.large:has(.was) .on{background:none}
+.large:has(.was) .on>a{animation:come .15s}
+.large :is(a,img){height:100%}
+.large img{object-fit:cover;object-position:top}
+/* One of another shape shows whole, even where there's no room to grow. */
+.large .odd,.large:has(.was) .odd>a{background:var(--bg)}
+.large .odd img{object-fit:contain}
+.large .odd>a>img[data-soft=in]{background:var(--bg)}
+.large .odd>a>canvas{inset:0;margin:auto;width:min(100%,100%*var(--r)/var(--place));height:min(100%,100%*var(--place)/var(--r))} /* where the photo will be (soft.js) */
+/* They lie behind the photo until it makes room. Those that don't fit are further along: pull the row, or turn the wheel over it */
+.small{position:absolute;z-index:-1;inset:auto 0 0;display:none;gap:var(--near);height:var(--h);overflow:auto hidden;scrollbar-width:none;overscroll-behavior-x:contain;user-select:none;-webkit-user-select:none;visibility:hidden;transition:visibility 0s .24s}
+.tools .small{display:flex}
+.shows .small{visibility:visible;transition-delay:0s}
+.small a{flex:none;width:calc(var(--h)*var(--r));height:var(--h);background:var(--c);-webkit-user-drag:none}
+.small .also{display:none}
+.small a:focus-visible{outline-offset:-3px}
+.small a:active{opacity:.8}
+.sliding :is(.small,.small a){opacity:1;cursor:grabbing}
+.small img{height:100%;object-fit:cover}
+/* While you swipe you see which one you're at. After that they all look the same again */
+.swiping a:not([aria-current]){opacity:.45}
+
+/* The same row makes room. Only these frames and their cuts move, never the rows below. */
+.unrolled{overflow-x:clip}
+.unrolled>.spread{z-index:2}
+.spread .large{position:relative;pointer-events:auto}
+.row .spread .compared{visibility:visible}
+.row .spread .compared:not(.on){position:absolute;left:0;top:0;z-index:1}
+.row .spread .on{z-index:2}
+.row .spread .compared img{display:block}
+.spread .large::before{content:"";position:absolute;inset:0 var(--to) 0 var(--from);background:var(--bg);clip-path:inset(0 var(--row-right) 0 var(--begin))}
+.shutting .large:before,.shutting figure:not(.on){pointer-events:none}
+
+/* Slide over. The line stays in the area shared by the frames as their edges move.
+   Only the image of a departing frame stays visible, leaving its link and caption out of reach. */
+/* A zoomed neighbour mustn't add scrollbars. Leave the line in the gutter reachable. */
+.even:has(>.widened),.leg:has(.widened){overflow:clip;overflow-clip-margin:calc(var(--gap) + 4px)}
+.widened{z-index:2}
+.widened .large{position:relative;pointer-events:auto}
+.widened .large::before{content:"";position:absolute;inset:0 var(--to) 0 var(--from);background:var(--bg)}
+.shows.widened .large::before{bottom:calc(var(--h) + var(--near))}
+.shows.widened .small{z-index:auto}
+.row .large .pane{justify-self:start}
+.row .large .pane img{visibility:visible;display:block;scale:var(--zoom);transform-origin:50% 55%}
+.row .large .pane:not(:first-child) img{transform-origin:34% 56%}
+.row .large .pane.odd img{object-position:center}
+.row .large .pane:not(.on) img{pointer-events:none}
+.row .large .pane.narrow>:not(a){visibility:hidden;opacity:0}
+
+/* Lined up in place. The canvas shares the photo's link; the caption is still its own. */
+.large a>.goes{position:absolute;inset:0;z-index:auto;width:100%;height:100%;pointer-events:none}
+.moment[data-play]:not(.spread,.widened) .on figcaption{transition:none}
+html:not(.tools) .large{touch-action:pan-y pinch-zoom;-webkit-touch-callout:none}
+.rings{--ring:7px;--at:0;--tone:#88838b;position:absolute;z-index:3;left:0;right:0;height:var(--ring);bottom:calc((var(--gap) + var(--ring))/-2);pointer-events:none;animation:along .38s cubic-bezier(.2,.8,.2,1);transform-origin:calc(50%/var(--n)) 50%}
+.rings>*{position:absolute;top:0}
+.rings.scrub{pointer-events:auto}
+.tools .rings.scrub{bottom:calc(var(--h) + (var(--near) - var(--ring))/2)}
+.rings.scrub::before{content:"";position:absolute;inset:calc((var(--ring) - var(--gap))/2) 0 0}
+.rings u{inset:calc((var(--ring) - 2px)/2) calc(50%/var(--n));background:var(--tone)}
+.rings :is(i,b){width:var(--ring);height:var(--ring);border-radius:50%;transform:translateX(-50%)}
+.rings i{left:calc(100%/var(--n)*(.5 + var(--i)));border:2px solid var(--tone);background:var(--bg)}
+.rings b{left:calc(100%/var(--n)*(.5 + var(--at)));background:var(--fg);transition:left .18s cubic-bezier(.2,.8,.2,1)}
+@keyframes along{from{transform:scaleX(0);opacity:0}}
+
+/* A swipe in Edit mode goes to the next photo in the ribbon. */
+@media not all and (hover:hover) and (pointer:fine){
+.tools .large{touch-action:auto;display:flex;gap:var(--gap);gap:calc(round(up,100cqw + var(--gap),1px) - 100cqw);overflow:auto hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;pointer-events:auto}
+.tools .row .large figure{flex:0 0 100%;order:0;visibility:visible;scroll-snap-align:start;scroll-snap-stop:always}
+.tools .large figure:not(.on,.was) img{display:block}
+.tools .hang .large figure:not(.on),.tools .hang .small{display:none}
+.tools .small{--h:66px;position:static;margin-top:var(--near);visibility:visible}
+}
+
+/* Hover shows the shot data over the photo, kept on screen when the photo runs past the edge */
+figcaption{position:sticky;bottom:0;align-self:end;margin-top:-20rem;padding:3.5rem .9rem .75rem;display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:0 1.25rem;font-size:.86rem;line-height:1.45;color:#fff;background:linear-gradient(transparent,rgb(10 9 11/.55) 45%,rgb(10 9 11/.86));opacity:0;pointer-events:none;transition:opacity .16s}
+figcaption .where{display:none}
+figcaption .when{font-weight:700}
+figcaption .cam{grid-area:2/1}
+figcaption .exp{grid-area:1/2/3;align-self:end;text-align:right;white-space:pre-wrap;font-variant-numeric:tabular-nums}
+figcaption .exp:has(+.px){grid-row:1}
+figcaption .px{grid-area:2/2;align-self:end;text-align:right}
+@container(max-width:23rem){figcaption{grid-template-columns:auto;justify-content:start}figcaption .exp,figcaption .exp:has(+.px),figcaption .px{grid-area:auto;text-align:left}}
+@container(max-width:15rem){.row figcaption{font-size:.75rem;padding:2rem .6rem .5rem}.row :is(.cam,.px){display:none}}
+/* The original's size in the family gallery, and in the app a badge when there's nothing better */
+.px{font-variant-numeric:tabular-nums;white-space:pre-wrap}
+.px .best{display:inline-block;color:var(--fg);padding:0 .5em;border:1.5px solid;font-size:.86em;font-weight:600;line-height:1.45;white-space:nowrap}
+figure:has(>a:focus-visible) figcaption{opacity:1}
+/* Without a mouse nothing brings them up, and a hundred of them held in place would slow down the scrolling on a phone */
+@media not all and (hover:hover) and (pointer:fine){:is(.row,.every) figure:not(:has(>a:focus-visible)) figcaption{display:none}}
+
+/* Past the ends of a trip's page is the Timeline. The page comes down as you pull, and brings its year with it, or goes up, and the next
+   trip's name grows (.next). (site.js) */
+.trip-page{overscroll-behavior-y:none}
+.trip-page main{position:relative}
+.beyond{position:absolute;right:0;bottom:100%;margin:0;opacity:0;font-size:4.2rem;font-weight:700;line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums;pointer-events:none}
+/* There the trip's name goes on to its own place, and everything around it moves along. Photos that are on both go to theirs, and the
+   one you've been looking at stays until the other has come */
+.rose .strip{view-transition-name:strip}
+.rose .menu{view-transition-name:menu}
+.rose::view-transition{background:var(--bg)}
+.rose::view-transition-group(*){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.75,.2,1)}
+.rose::view-transition-old(place),.rose::view-transition-new(place){width:auto;height:auto}
+.rose::view-transition-old(.seen),.rose::view-transition-new(.seen){mix-blend-mode:normal;height:100%;animation:none}
+.rose::view-transition-old(.seen){z-index:1;animation:gone .14s .28s both}
+.rose::view-transition-old(root){animation:gone .34s both,fall .42s cubic-bezier(.2,.75,.2,1) both}
+.rose::view-transition-new(root){animation:come .34s both,land .42s cubic-bezier(.2,.75,.2,1) both}
+@keyframes gone{to{opacity:0}}
+@keyframes come{from{opacity:0}}
+@keyframes fall{to{transform:translateY(var(--fall,0))}}
+@keyframes land{from{transform:translateY(calc(-1*var(--fall,0px)))}}
+/* From the picture frame to All (easel.js, wall.js) it stays solid until it hangs there, and after dark it gets as bright on its way as it is
+   there. The one that was beside it goes, unless it's in view there too */
+.rose::view-transition-group(.framed){transform-origin:0 0}
+.rose::view-transition-old(.framed){animation:none}
+.rose::view-transition-old(.night){animation:lighten .42s both}
+.rose::view-transition-old(.framed):only-child{animation:gone .2s both}
+.rose::view-transition-new(.above){animation:come .3s both}
+/* What was dim around it in the frame gets as bright as it is here */
+.rose::view-transition-old(.afar){animation:nearer .42s both}
+.rose::view-transition-old(.afar.night){animation-name:nearer-night}
+@keyframes nearer{from{filter:brightness(.85)}}
+@keyframes nearer-night{from{filter:brightness(.6)}}
+@keyframes lighten{to{filter:brightness(calc(1/.7))}}
+
+
+/* The Timeline: place by place, each with its name, and every time you were there with its own and the date. Their year is at the
+   top right, where it never lies over a photo. It's large where it begins, and gets smaller when you go on (--s, site.js) */
+.year{margin:0;display:grid;grid-template-columns:minmax(0,calc(1.5*(var(--high) - 5rem))) minmax(3.7rem,1fr);column-gap:1.5rem}
+.year>h2{grid-area:1/2;position:sticky;top:1.5rem;height:4rem}
+.year>h2 button{position:absolute;right:0;top:0;transform-origin:100% 0;transform:scale(var(--s,1));color:var(--dim);font-size:4.2rem;font-weight:700;line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.legs{grid-area:1/1;min-width:0}
+.leg{padding-bottom:clamp(6.5rem,15vh,10rem)}
+.leg>h3{margin-bottom:1.6rem}
+.leg:first-child>h3{padding-right:5rem}
+.hang{display:flex;align-items:end;gap:var(--gap);margin-bottom:clamp(2.75rem,6vh,4rem)}
+.hang:has(+.whole){margin-bottom:.9rem}
+.shoot{flex:1;min-width:0}
+/* Side by side they're as tall as each other (showcase.mjs) */
+.shoot[style*="--part"]{flex:none;width:calc((100% - var(--gaps)*var(--gap))*var(--part) + var(--own)*var(--gap))}
+/* A large photo with smaller ones beside it, below each other. Both sides are as tall as each other as well (hang.js) */
+.cols{display:flex;align-items:end;gap:var(--gap)}
+.col{flex:none;width:calc((100% - var(--gaps)*var(--gap))*var(--part) + var(--own)*var(--gap))}
+/* --wide: how wide it is for its height. It's never taller than the window. One you've made smaller can have a width as well (hang.js) */
+.hang[style],.hang :is(.row,.cols){max-width:calc(var(--wide)*(var(--high) - 5rem))}
+.hang .row{flex-wrap:nowrap}
+.hang .row::after{display:none}
+.hang :is(.row,.cols)+:is(.row,.cols){margin-top:var(--gap)}
+.hang :is(figure,.moment){flex:calc(var(--r)*10) 1 0;min-width:0}
+/* Folded up, a year is its number and the names of its places. They stand on the same line, whatever their size */
+.within{display:none;grid-area:1/1;margin:1.94rem 0 0;color:var(--dim);font-size:1.35rem;line-height:1.4;text-wrap:pretty}
+.within a{text-decoration:none;white-space:nowrap}
+.folded>.legs{display:none}
+.folded>.within{display:block}
+.year.folded{padding-bottom:2.4rem}
+.folded>h2{position:relative;top:0}
+.folded+.year:not(.folded){margin-top:3.5rem}
+/* On its way out (site.js) */
+.leaving{display:block!important;position:fixed;pointer-events:none}
+.whole{display:flex;gap:1.5rem;margin:0;font-size:.95rem}
+.whole a{color:var(--fg);font-weight:600;text-decoration:none}
+.whole [href^=all]{margin-left:auto}
+/* There's no room beside the photos here. The year stands above its first place, and the menu says where you are */
+@media(max-width:1099px){
+.year{display:block}
+.year>h2{position:static;height:auto;text-align:right}
+.year>h2 button{position:static;transform:none;font-size:3rem}
+.year.folded{display:flex;justify-content:space-between;align-items:baseline;gap:1.5rem}
+.folded>h2{order:1}
+.within{margin:0}
+.leg:first-child>h3{padding-right:0}
+}
+
+/* The map of a trip that went far (tour.mjs, tour.js). On the Timeline it comes up as a thin window on the land, and the photos below it
+   then wait at the bottom of the screen until all of it is open. Nothing on the page moves or changes its size for that: the map has its
+   whole room from the start, and the photos lie over it and stick there for a while
+   --open, --shut: how high it is. --small: how large everything in it is at first. --from: where its top is on the screen once it's open
+   --peek: how much you see of the photos while they wait. --tall: how high they are (tour.js) */
+.charted{container-type:inline-size;--shut:4.5rem;--small:.72;--from:10.6rem;--under:2.6rem}
+.charted>*{--open:min(43.9cqw,60.5svh,40rem);--peek:min(max(3rem,100svh - var(--from) - var(--open)),var(--tall,0px))}
+.tour{position:relative;z-index:0;container-type:size;height:var(--open);overflow:clip;background:#0c0b0d;user-select:none;-webkit-user-select:none}
+.land{--wide:min(var(--w)*1cqw,var(--h)*1cqh);position:absolute;left:calc(50cqw - var(--wide)/2);top:calc(50cqh - var(--wide)/var(--a)/2);width:var(--wide);aspect-ratio:var(--a)}
+.land img{height:100%;pointer-events:none}
+.land :is(picture,svg){position:absolute;inset:0;width:100%;height:100%}
+.land path{fill:none;stroke:var(--line);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.land ol{list-style:none;margin:0;padding:0}
+.land a{position:absolute;text-decoration:none}
+.land a::before{content:"";position:absolute;left:-5.5px;top:-5.5px;width:11px;height:11px;box-sizing:border-box;border:3px solid var(--line);border-radius:50%;background:var(--bg)}
+.land b{position:absolute;left:0;top:0;padding:.2rem .1rem;font-size:.95rem;font-weight:500;line-height:1;white-space:nowrap;text-shadow:0 0 3px #0c0b0d,0 0 6px #0c0b0d}
+/* The place you point at, or have got to with the keyboard. Its ring is much easier to hit than it looks */
+.land a:is(.on,:focus-visible){z-index:1;outline:none}
+.land a:is(.on,:focus-visible)::before{border-color:var(--fg)}
+.land .on::after{content:"";position:absolute;inset:-15px;border-radius:50%}
+.land a:focus-visible b{outline:2px solid var(--line);outline-offset:1px}
+.tour:has(.on) a:not(.on){color:var(--dim)}
+.leg>.tour{margin:-.2rem 0 calc(var(--shut) - var(--open));view-timeline:--tour block}
+.opens::before{content:"";display:block;height:calc(var(--open) - var(--shut))}
+.opens:has(+.whole) .hang{margin-bottom:.9rem}
+.holds{position:relative;z-index:1;padding-top:var(--under);background:var(--bg)}
+.opening .holds{position:sticky;bottom:calc(var(--peek) - var(--tall))}
+.loose .holds{position:relative;bottom:auto} /* while the menu works out where everything is (site.js) */
+.opening :is(.land,.land b){animation:unfold 1s linear both;animation-timeline:--tour;animation-range:cover calc(var(--peek) + var(--shut)) cover calc(var(--peek) + var(--open))}
+.opening .land b{animation-name:named,shown}
+.opening .land a:is(.on,:focus-visible) b{animation:none;opacity:1}
+@keyframes unfold{from{transform:translateY(calc(var(--shut)/2 - 50cqh - var(--slit)*var(--small)*1%)) scale(var(--small))}}
+@keyframes named{0%,60%{opacity:0}94%,100%{opacity:1}}
+@keyframes shown{0%,60%{visibility:hidden}}
+/* Browsers that can't do this on their own yet are told how far it's open, --p, from 0 to 1 (tour.js). While its year folds up it stays
+   as it was */
+:is(.paced,.leaving) :is(.land,.land b){animation:none}
+:is(.paced,.leaving) .land{transform:translateY(calc((1 - var(--p,0))*(var(--shut)/2 - 50cqh - var(--slit)*var(--small)*1%))) scale(calc(1 - (1 - var(--p,0))*(1 - var(--small))))}
+:is(.paced,.leaving) .land b{opacity:calc((var(--p,0) - .6)*2.94)}
+.leaving .opening .holds{position:relative;bottom:auto;top:calc((var(--p) - 1)*(var(--open) - var(--shut)))}
+/* On its own page it's simply there */
+.trip-page .charted{margin:-1.9rem 0 3.4rem}
+@media(max-width:800px){
+.charted{--shut:3.4rem;--small:1;--from:12.5rem;--under:1.6rem}
+.charted>*{--open:min(86cqw,58svh,40rem)}
+.trip-page .charted{margin:-.55rem 0 1.9rem}
+}
+
+.next{display:flex;justify-content:space-between;gap:1.5rem;border-top:3px solid var(--line);padding-top:1rem}
+.next a{text-decoration:none;font-size:clamp(1.3rem,2.6vw,2.2rem);font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.next>:nth-child(2){text-align:right}
+.next b{display:inline-block;font-weight:inherit}
+.next b i{font-style:normal}
+/* While you pull the page up, the name grows until it's as large as on the Timeline, and everything around it goes (--p, --large, site.js) */
+.next[style]{--k:var(--p,0);border-color:color-mix(in srgb,var(--line) calc(100%*(1 - var(--k))),transparent);overflow-x:clip}
+.next[style] a:nth-child(2),.next[style] :is(span,b i){opacity:calc(1 - 4*var(--k))}
+html:not(.still) .next[style]:not(.there) a:first-child b{transform-origin:0 0;transform:scale(calc(1 + (var(--large,1) - 1)*var(--k))) translateX(calc(-.04em*var(--k)));letter-spacing:calc(-.02em - .02em*var(--k))}
+/* The same without a transform, as it is on the Timeline. The browser would scale the one there as well */
+.next.there a:first-child b{font-size:calc(1em*var(--large,1));line-height:.9;letter-spacing:-.04em;margin:.125em 0 0 -.04em;white-space:nowrap}
+.next.there :is(b i,a:nth-child(2)){display:none}
+.next span{display:block;font-size:.93rem;font-weight:400;letter-spacing:0;color:var(--dim);line-height:1.6}
+
+/* The top bar: phones everywhere, and at any size on pages without a rail */
+.bar{display:none;position:sticky;top:0;z-index:20;height:var(--bar);flex-wrap:wrap;align-content:center;align-items:baseline;gap:1.5rem;padding:0 1.5rem;background:var(--bg);box-shadow:0 -2px var(--bg)} /* the shadow, because on a screen at 125% a line of photo could show above it */
+.menu{margin-left:auto;font-weight:500;padding:.6rem;margin-right:-.6rem}
+.strip{display:none}
+
+/* All: every photo on one wall, spaced out or dense (wall.js) */
+.drawer .bar{display:flex}
+.drawer .wrap{display:block;padding:0}
+.drawer main{padding:0}
+.views{display:flex;gap:1.1rem}
+.views button{position:relative;color:var(--dim);font-weight:500;padding:.45rem 0}
+/* Drawn over the padding, so it never moves the word */
+.views button::after{content:"";position:absolute;inset:auto 0 0;height:3px}
+.views [aria-pressed=true]{color:var(--fg)}
+.views [aria-pressed=true]::after{background:var(--line)}
+.count{color:var(--dim)}
+/* Find: the word is the field itself, as wide as what's in it, with the line of a pressed one under it (wall.js) */
+.seek{display:flex;align-items:center}
+.seek label{position:relative;padding:.45rem 0;font-weight:500;cursor:text}
+.seek span{display:block;max-width:min(24rem,38vw);padding-right:2px;overflow:hidden;white-space:pre;visibility:hidden}
+.seek label input{position:absolute;inset:0;width:100%;color-scheme:dark;padding:0;border:0;border-radius:0;outline:0;background:none;color:var(--fg);font:inherit;caret-color:var(--line)}
+.seek label input::placeholder{color:var(--dim);opacity:1}
+.seek label::after{content:"";position:absolute;inset:auto 2px 0 0;height:3px}
+.seek label:focus-within::after,.finding .seek label::after{background:var(--line)}
+.seek.waiting label::after{animation:wait 1s .3s ease-in-out infinite}
+@keyframes wait{50%{opacity:.25}}
+.seek button{display:none;margin-left:.45rem}
+.finding .seek button{display:block}
+.seek svg{display:block;width:1.05rem;fill:none;stroke:currentColor;stroke-width:2.5}
+.out{display:none}
+.out.going{display:block} /* it still fades */
+.every.moving{overflow:visible!important;isolation:isolate}
+.every.moving figure{pointer-events:none}
+.nothing{display:none}
+@media(max-width:680px){.finding [data-dense]{display:none}.seek span{max-width:min(38vw,100vw - 23.5rem)}} /* Dense makes room for it */
+.all-page{overflow-y:scroll} /* so it has the same width from the start */
+.every{position:relative;overflow-anchor:none}
+.hanging .every{display:none}
+.hung figure{position:absolute}
+.hung figure>a,.hung img{height:100%}
+.hung img{object-fit:cover}
+.hung img[hidden]{display:none}
+.every figcaption{opacity:0}
+.little figcaption{display:none}
+
+[data-view=dense] .every{overflow:clip}
+[data-view=dense] .every figure{transform:translate(0,0) scale(1);transition:transform .22s cubic-bezier(.2,.8,.3,1)}
+[data-view=dense] .every figure:has(>a:focus-visible){transform:translate(var(--dx,0),var(--dy,0)) scale(1.35);z-index:5}
+[data-view=scroll] .every figure:has(>a:focus-visible) figcaption{opacity:1}
+[data-view=scroll] .where{display:block;grid-column:1/-1;font-weight:700}
+[data-view=scroll] .when{font-weight:400;grid-row:2}
+[data-view=scroll] .cam{grid-row:3;grid-column:1/-1}
+[data-view=scroll] figcaption .exp{grid-row:4;grid-column:1/-1;text-align:left}
+[data-view=scroll] .px{grid-row:5;grid-column:1/-1;text-align:left}
+
+.tip{position:fixed;z-index:30;left:0;top:0;width:max-content;max-width:min(24rem,calc(100vw - 1rem));padding:.55rem .75rem .6rem;background:var(--bg);border-top:3px solid var(--line);font-size:.86rem;line-height:1.45;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .12s,visibility 0s .12s}
+.tip.on{visibility:visible;opacity:1;transition:opacity .12s}
+.tip span{display:block;white-space:pre-wrap;color:var(--dim);font-variant-numeric:tabular-nums}
+.tip .where{color:var(--fg);font-weight:700}
+/* The band above them: every photo squeezed to one thin line. Where you are is marked on it, and pulling along it takes you through all
+   of them. Once it has scrolled away, a slim one hangs from the top bar */
+.colors,.slim{background:var(--bg);touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.colors{position:relative;z-index:19;padding:.35rem 0 .3rem;overflow:clip} /* the last year may have no room */
+.colors:is(.held,:has(.lines:focus-visible)){position:sticky;top:var(--bar)}
+.colors.going{opacity:0;transition:opacity .26s}
+.lines{position:relative;height:var(--tall);cursor:ew-resize}
+.lines canvas{display:block;width:100%;height:100%}
+.lines i{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:var(--fg);box-shadow:0 0 0 1.5px var(--bg)}
+.colors ol{position:relative;list-style:none;margin:.45rem 0 0;padding:0;height:1.4rem;color:var(--dim);font-size:.88rem;line-height:1.4rem;font-variant-numeric:tabular-nums}
+.colors ol:empty{display:none}
+.colors li{position:absolute;padding-left:.45rem}
+.colors li:first-child{padding-left:1.5rem}
+.colors li::before{content:"";position:absolute;left:0;top:-.45rem;height:.8rem;width:1px;background:var(--dim)}
+.colors li:first-child::before{display:none}
+.colors .on button{color:var(--fg);font-weight:600}
+.colors .bare button{visibility:hidden}
+.colors li{transition:opacity .4s}
+.colors .no{opacity:.45}
+.slim{position:fixed;z-index:18;left:0;right:0;top:var(--bar);height:1rem;visibility:hidden;opacity:0;transition:opacity .2s,visibility 0s .2s}
+.slim.on{visibility:visible;opacity:1;transition:opacity .2s}
+.slim .lines{height:.75rem}
+.slim .lines i{top:-3px;bottom:-3px}
+.banded{--under:1rem;--tall:4.5rem;--years:2.25rem}
+/* What you're passing: beside a mouse, and for a finger in the top bar, where it isn't in the way */
+.passing{position:fixed;z-index:22;left:0;top:0;padding:.35rem .7rem .4rem;background:var(--bg);color:var(--dim);font-size:.93rem;white-space:nowrap;pointer-events:none;visibility:hidden}
+.passing.on{visibility:visible}
+.passing b{margin-right:.5rem;color:var(--fg)}
+.passing.up{right:0;height:var(--bar);padding:0 1rem;line-height:var(--bar);font-size:1rem;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:800px){.banded{--tall:3rem}.colors ol{font-size:.8rem}.colors li{padding-left:.3rem}.colors li:first-child{padding-left:1rem}}
+/* With a mouse there's only the large one. It rests as slim as the other, and grows out over the photos while you point at it: the strip
+   gets taller, and the years come out under it (--years). The room it has on the page stays the same */
+@media(hover:hover) and (pointer:fine){
+.slim.on{visibility:hidden}
+.colors{position:sticky;top:var(--bar);height:var(--under);padding:0;overflow:clip visible}
+.colors,.colors ol{box-shadow:0 -2px var(--bg)} /* so no line of a photo shines through where they meet */
+.colors .lines{z-index:1}
+.colors .lines:focus-visible{outline-offset:-2px}
+.colors ol,.colors ol:empty{display:block;height:var(--years);margin:0;overflow:clip;background:var(--bg)}
+.colors li{top:.45rem}
+.colors:not(.held) .lines{height:.75rem}
+.colors:not(.held) i{bottom:-3px}
+.colors:not(.held) ol{height:.25rem;pointer-events:none}
+.colors:not(.held) li{opacity:0}
+/* It rides along on the edge */
+.passing:not(.up){top:calc(var(--bar) + var(--under) - 1px)}
+.wrap:has(.held)~.passing:not(.up){top:calc(var(--bar) + var(--tall) + var(--years) - 1px)}
+.colors :is(.lines,ol,li),.passing:not(.up){transition:.24s cubic-bezier(.2,.8,.3,1);transition-property:height,top,opacity}
+@media(max-width:800px){.banded .sign{z-index:18}} /* it grows over that */
+}
+
+/* Comes up while you scroll: in the top bar where there's room for it, so that it never lies over a photo's buttons, else hanging from it */
+.sign{position:fixed;z-index:19;left:0;top:calc(var(--bar) + var(--under,0px));max-width:100vw;padding:.1rem 1.5rem .5rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--bg);color:var(--dim);font-size:.93rem;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .3s,visibility 0s .3s}
+.sign.on{visibility:visible;opacity:1;transition:opacity .12s}
+.sign b{margin-right:.7rem;color:var(--fg)}
+@media(min-width:801px){.sign{z-index:21;left:auto;right:6rem;top:0;max-width:calc(100vw - 27rem);padding:0;line-height:var(--bar)}}
+
+/* All, narrowed to one camera or lens */
+.picked{margin:1.5rem 1.5rem .85rem;font-size:clamp(2.6rem,7vw,6rem)}
+.picked+.sum{margin:0 1.5rem 1.5rem}
+.sum a{color:var(--fg);text-decoration-color:var(--line);text-decoration-thickness:3px;text-underline-offset:.25em}
+.sum span,:is(th,td) a{white-space:nowrap}
+@media(max-width:800px){.picked,.picked+.sum{margin-left:1rem;margin-right:1rem}}
+
+/* About */
+.prose{max-width:38rem;font-size:1.25rem;margin-bottom:3rem;container-type:inline-size}
+.prose a{padding:.55rem 0}
+/* The marks follow the text color. All three links work without contacting another site for icons. */
+.prose p:has(>a[href^="mailto:"]+a){
+  display:flex;flex-wrap:wrap;align-items:center;column-gap:clamp(1.5rem,6.5cqw,2.65rem);
+  & a{display:inline-flex;gap:.55em;align-items:center;min-height:2.9rem;text-decoration:none;font-size:clamp(1rem,3.1cqw,1.18rem);font-weight:500;letter-spacing:-.01em}
+  & a[href^="mailto:"]{--mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Crect x='2.5' y='4.75' width='19' height='14.5' rx='2.6'/%3E%3Cpath d='M3.4 6.5 10.9 12a1.85 1.85 0 0 0 2.2 0l7.5-5.5'/%3E%3C/svg%3E")}
+  & a[href^="https://www.instagram.com/"]{--mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Crect x='3' y='3' width='18' height='18' rx='5.3'/%3E%3Ccircle cx='12' cy='12' r='4.25'/%3E%3Ccircle cx='17.42' cy='6.58' r='1.24' fill='black' stroke='none'/%3E%3C/svg%3E")}
+  & a[href^="https://www.youtube.com/"]{--mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' d='M12 4.7c3.25 0 6.4.16 7.55.53 1.2.38 1.84 1.16 2.1 2.5.21 1.1.33 2.75.33 4.27s-.12 3.17-.33 4.27c-.26 1.34-.9 2.12-2.1 2.5-1.15.37-4.3.53-7.55.53s-6.4-.16-7.55-.53c-1.2-.38-1.84-1.16-2.1-2.5A24.3 24.3 0 0 1 2.02 12c0-1.52.12-3.17.33-4.27.26-1.34.9-2.12 2.1-2.5C5.6 4.86 8.75 4.7 12 4.7Z'/%3E%3Cpath d='M10.35 8.48v7.04l6.1-3.52z'/%3E%3C/svg%3E")}
+  & a::before{content:"";flex:none;width:1.3em;height:1.3em;background:currentColor;mask:var(--mark) center/contain no-repeat}
+  & a[href^="https:"]::after{content:"";flex:none;width:.87em;height:.87em;margin-left:-.35em;background:currentColor;color:var(--dim);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 18.5 18 6M6.5 6H18v11.5'/%3E%3C/svg%3E") center/contain no-repeat}
+  & a:is(:hover,:focus-visible),& a:is(:hover,:focus-visible)::after{color:color-mix(in srgb,var(--line) 72%,white)}
+  @media(prefers-reduced-motion:no-preference){
+    & a::after{transition:translate .22s,color .2s}
+    & a:is(:hover,:focus-visible)::after{translate:2px -2px}
+  }
+  @container(max-width:33rem){
+    display:grid;grid-template-columns:max-content auto;justify-content:start;
+    & a:first-child{grid-column:1/-1;justify-self:start;overflow-wrap:anywhere}
+  }
+}
+.kit{display:flex;flex-wrap:wrap;gap:2.5rem 5rem;align-items:start}
+table{border-collapse:collapse}
+caption{text-align:left;font-weight:700;padding-bottom:.4rem}
+th,td{font-weight:400;text-align:left;padding:.22rem 0}
+td{padding-left:2.5rem;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+th a,td a{text-decoration:none}
+
+/* What someone gets when you send them photos: those, and nothing else (links.mjs) */
+.sent .bar{display:flex;position:static}
+.sent .wrap{display:block}
+.sum .take{display:inline-block;margin-right:.8rem;padding:.7rem 0 .3rem;font-weight:600;font-variant-numeric:tabular-nums;text-decoration:none;background:linear-gradient(var(--line),var(--line)) 0 100%/100% 3px no-repeat}
+/* While it saves, its line says how far it is (sent.js) */
+.sum .going{background:linear-gradient(var(--line),var(--line)) 0 100%/var(--far) 3px no-repeat,linear-gradient(#4a454c,#4a454c) 0 100%/100% 3px no-repeat}
+.sum .take+span{white-space:normal}
+
+/* Slideshow */
+.show{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0b0a0c;color:var(--fg);overflow:hidden}
+.show[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
+.show::backdrop{background:none}
+.show[open] :is(.info,.x,.wide,.go){animation:in .3s}
+.stage{position:relative;touch-action:pan-y pinch-zoom;user-select:none}
+.stage img{position:absolute;inset:1.25rem 5rem .5rem;width:calc(100% - 10rem - var(--aside,0px));height:calc(100% - 1.75rem);object-fit:contain;animation:in .22s}
+.stage .past{animation:out .22s forwards}
+@keyframes in{from{opacity:0}}
+@keyframes out{to{opacity:0}}
+.show.pinch,.show.pinch .stage{touch-action:none;overflow:hidden}
+/* The photo and nothing else. The halves of it still go to the next one, without their arrows */
+.show.alone,.show.alone .stage{background:#000}
+.show.alone .stage{position:fixed;inset:0;z-index:1}
+.show.alone .stage img{inset:0;width:calc(100% - var(--aside,0px));height:calc(100% - var(--beneath,0px))}
+.show.alone :is(.info,.x,.wide){visibility:hidden}
+.show.alone .go{color:transparent}
+.no-pointer,.no-pointer *{cursor:none!important}
+/* On its way out of its thumbnail or back into it, the photo passes over everything else */
+.show.free .stage{overflow:visible;z-index:3}
+.show :is(.info,.x,.wide){transition:opacity .15s}
+.show.pulled :is(.info,.x,.wide,.go){opacity:0}
+.flown{position:fixed;z-index:60;inset:0;overflow:hidden;pointer-events:none}
+.flown img{position:absolute;object-fit:cover}
+.stage.in-close{cursor:grab}
+.stage.in-close:active{cursor:grabbing}
+.stage.in-close .go{opacity:0;pointer-events:none}
+.show .go{position:absolute;top:0;bottom:0;width:50%;display:flex;align-items:center;padding:0 1.6rem;color:var(--dim)}
+.show .prev{left:0;cursor:w-resize}.show .nxt{right:0;padding-right:calc(1.6rem + var(--aside,0px));justify-content:end;cursor:e-resize}
+/* These buttons cover half the photo each, so focus lights the arrow instead of boxing the picture */
+.show:focus,.show .go:focus-visible{outline:none}
+.show .go:focus-visible{color:var(--fg)}
+.show .go[disabled]{visibility:hidden}
+.show svg{width:1.6rem;height:1.6rem;fill:none;stroke:currentColor;stroke-width:2.5}
+.info{display:flex;align-items:end;gap:.2rem 2rem;padding:.6rem 1.5rem 1.1rem;font-size:.93rem;line-height:1.45}
+.info .txt{display:grid;flex:1}
+.info .caption{grid-area:1/1;align-self:start;display:flex;flex-wrap:wrap;gap:0 2rem}
+.info .caption[inert]{visibility:hidden}
+.info.unfolded .caption[inert]{display:none}
+.info .caption>*{color:var(--dim);white-space:pre-wrap;font-variant-numeric:tabular-nums}
+.info .where{color:var(--fg);font-weight:700;text-underline-offset:.2em;text-decoration:none}
+.info .txt .saying{order:1;flex-basis:100%;max-width:56em;margin-top:.15rem;color:var(--fg);font-size:1.06rem;line-height:1.45;white-space:pre-line}
+/* So many lines that the photo would get small are folded until you press them */
+.info:not(.unfolded) .saying{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+.unfolded .saying{max-height:45vh;overflow-y:auto;touch-action:pan-y}
+.info .saying[role]{cursor:pointer}
+/* As wide as it will ever be, so nothing beside it moves as you go on */
+.info .num{display:grid;justify-items:end;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.info .num::after{content:attr(data-most);height:0;visibility:hidden}
+/* All frames of the moment it's of, small, in the black that's beside the photo anyway, from its lower edge up (site.js). They come out from
+   behind it. .flank: where a photo can be, as in .stage img. --w: how wide this one is there. --s: the longer side of a small one. If there
+   are too many to fit comfortably, they scroll within the same space */
+.stage,.flank{grid-area:1/1}
+.flank{--edge:5rem;position:relative;container-type:size;margin:1.25rem var(--edge) .5rem;pointer-events:none}
+.takes{--near:.4rem;--w:min(100cqw - var(--aside,0px),(100cqh - var(--beneath,0px))*var(--shape));position:absolute;left:calc(50% - var(--aside,0px)/2 + var(--w)/2 + var(--near));bottom:calc(50% + var(--beneath,0px)/2 - var(--w)/var(--shape)/2);display:flex;flex-direction:column;gap:var(--near);width:max-content;touch-action:none;user-select:none;-webkit-user-select:none;max-height:calc(var(--w)/var(--shape)*.46);clip-path:inset(-2rem -2rem -2rem calc(-1*var(--near)));pointer-events:auto;transition:opacity .15s}
+.takes.high{max-height:calc(var(--w)/var(--shape))}
+.takes[hidden]{display:none}
+.takes button{--s:min(5.6rem,(50cqw + var(--aside,0px)/2 - var(--w)/2 + var(--edge) - var(--near) - var(--extra,.5rem))/min(1,var(--q)));flex:0 1 calc(var(--s)/max(1,var(--q)));width:calc(var(--s)*min(1,var(--q)));min-height:0;background:var(--c);opacity:.55;transition:opacity .12s;animation:take .45s cubic-bezier(.2,.8,.2,1) calc(140ms + var(--k)*45ms) backwards}
+.takes [aria-current],.takes button:focus-visible{opacity:1}
+.takes button:focus-visible{outline-offset:-3px}
+.takes img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+@keyframes take{from{transform:translateX(calc(-100% - var(--near)))}}
+.takes.long{overflow:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y}
+.takes.long button{flex-shrink:0;min-width:2.5rem;min-height:2.5rem;animation:in .25s .14s backwards}
+/* On a phone, or a tablet held upright, the photo makes room for them (room() in site.js): --aside from it, or --beneath it, where they're all
+   as tall as --frame. None is smaller than a finger needs, and the one you're at has the line. --cross: how much of a column's way up the
+   cross takes */
+.takes.phone{--tall:calc(var(--w)/var(--shape));max-height:min(var(--tall),50cqh + var(--tall)/2 - var(--cross))}
+.takes.phone button{--wide:min(1,var(--shape));--s:calc(max(2.75rem*max(1,min(1.5,var(--shape))),min(5.6rem*var(--wide),50cqw + var(--aside)/2 - var(--w)/2 - var(--near) - .5rem))/var(--wide));position:relative;min-height:2.75rem;opacity:.7}
+.takes.phone button::after{content:"";position:absolute;inset:auto 0 -3px;height:3px;background:var(--line);transform:scaleX(0);transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.takes.phone :is([aria-current],:focus-visible){opacity:1}
+.takes.phone [aria-current]::after{transform:none}
+.takes.below{inset:calc(50% - var(--beneath)/2 + var(--tall)/2 + var(--near)) 0 auto;flex-direction:row;width:fit-content;max-width:calc(100cqw - 2rem);max-height:none;margin:auto;clip-path:inset(calc(-1*var(--near)) -2rem -2rem)}
+.takes.below button{flex-basis:calc(var(--frame)*var(--q));width:auto;min-width:2.75rem;height:var(--frame);animation-name:take-down}
+@keyframes take-down{from{transform:translateY(calc(-100% - var(--near) - 3px))}}
+/* More than fit go on past the edge of the screen, or of the photo, where the last one you see is cut in half (--cell) */
+.takes.phone.long{margin-bottom:-3px;padding-bottom:3px;scroll-behavior:smooth}
+.takes.long.below{width:auto;max-width:none;padding-inline:1rem;touch-action:pan-x}
+.takes.phone.long button{flex-basis:var(--cell);min-width:0;min-height:0}
+.stage.in-close~.flank .takes,.takes.away,.show:is(.free,.pulled) .takes{opacity:0;pointer-events:none;visibility:hidden}
+/* While it flies there's nothing of them, and once it has landed they come */
+.show.free:not(.pulled) .takes{transition:none}
+.show.free .takes button{animation:none}
+.show.alone .flank{display:none}
+@media(max-width:800px),(max-height:560px) and (min-aspect-ratio:5/4){
+.show.alone .flank{--cross:0rem;display:block;position:fixed;z-index:1;inset:0;margin:0}
+.show.alone .takes button{animation:in .3s .1s backwards}
+}
+.info .save{color:var(--dim);white-space:nowrap;text-decoration:none}
+.show :is(.x,.wide){position:absolute;z-index:2;top:.5rem;right:.95rem;width:2.9rem;height:2.9rem;display:grid;place-items:center;color:var(--dim);filter:drop-shadow(0 0 3px rgb(11 10 12/.9))}
+.show .wide{right:3.85rem;display:none}
+.show .wide svg{width:1.45rem;height:1.45rem}
+.show :is(.x,.wide):focus-visible{outline-offset:-6px}
+
+/* The rail as a drawer */
+@media(min-width:801px){.drawer .rail{position:fixed;z-index:25;inset:0 0 0 auto;height:auto;width:19rem;padding:1.05rem 1.5rem 1.5rem;background:var(--bg);display:none;box-shadow:0 0 0 100vmax rgb(11 10 12/.6)}
+.drawer.menu-open .rail{display:flex;animation:slide .2s cubic-bezier(.2,.8,.3,1)}
+@keyframes slide{from{opacity:0;transform:translateX(2rem)}}}
+.close{display:none}
+.drawer .close{display:block;position:absolute;right:1.5rem;top:1rem;font-weight:500}
+
+@media(max-width:800px){
+.bar{display:flex;padding:0 1rem;gap:1rem}
+.wrap{display:block;padding:0 1rem}
+.rail{display:none;position:fixed;z-index:25;inset:0;height:100dvh;padding:.95rem 1rem 1.15rem;background:var(--bg)}
+.way{--fade:min(2rem,var(--over,2rem));margin-top:.8rem}
+.y>a{padding:.5rem 0 .5rem 2.3rem;font-size:1.45rem;letter-spacing:-.02em;line-height:1.2}
+.way .y>ol{padding:calc(.05rem*var(--k,1)) 0 calc(.5rem*var(--k,1))}
+.trip>a{padding:.32rem 0 .32rem 2.3rem;font-size:1.1rem}
+.trip.aside>a{font-size:1rem}
+.trip>a>span{font-size:.95rem}
+.stop>a{padding:.2rem 0 .2rem calc(2.3rem + 1rem*var(--k,1));font-size:1rem}
+.more{width:4rem;height:2.75rem}
+.more::before,.more::after{width:17px}
+.menu-open .rail{display:flex;animation:in .15s}
+.menu-open{overflow:hidden}
+.close,.drawer .close{display:block;position:absolute;right:1rem;top:1rem;font-size:1rem;font-weight:500}
+.foot{row-gap:0;padding-top:.4rem;font-size:1.02rem}
+.foot :is(a,button){padding:.3rem 0}
+.trip-page main{padding-top:.5rem}
+/* The line lying down. It stays at the top and moves along as you scroll, with the year held at its left. A tap goes there */
+.strip{display:block;position:sticky;top:0;z-index:10;overflow:auto hidden;scrollbar-width:none;overscroll-behavior-x:contain;background:var(--bg)}
+.strip>div{position:relative;width:max-content;padding:.55rem calc(100vw - 8rem) .5rem 1rem}
+.strip>div::before{content:"";position:sticky;left:0;z-index:2;display:block;width:1rem;height:2.7rem;margin:0 0 -2.7rem -1rem;background:var(--bg)}
+.strip ol,.strip .y,.strip .trip{display:flex}
+.strip li{flex:none}
+.strip a{position:relative;display:block;padding:1.35rem 1.35rem 0 0;color:var(--dim);font-size:.93rem;line-height:1.4;white-space:nowrap;text-decoration:none}
+.strip a::before{content:"";position:absolute;left:0;right:0;top:7px;height:3px;background:var(--line)}
+.strip a>span{display:none}
+.strip :is(.y,.trip)>a{position:sticky;left:1rem;z-index:2;background:linear-gradient(90deg,var(--bg) calc(100% - 1rem),transparent)}
+.strip .y>a{padding:1.35rem 1.35rem 0 0;font-size:.93rem;letter-spacing:0;line-height:1.4}
+.strip .trip>a{left:calc(1rem + var(--held,3.6rem));z-index:1;box-shadow:-1rem 0 var(--bg)}
+.strip .trip>a::before{left:-1rem}
+/* A trip's stops come out of its dot when you get there, and go back in when you leave (--k, and --w is how wide each is) */
+.strip .stop{position:relative;width:calc(var(--w,auto)*var(--k,1))}
+.strip .stop::before{content:"";position:absolute;left:0;right:0;top:7px;height:3px;background:var(--line)}
+.strip .stop>a{width:max-content}
+.strip .stop>a::before{display:none}
+/* It ends at the last dot */
+.strip .y:last-child:is(.shut,:not(:has(li)))>a::before{right:auto;width:9px}
+.strip .y:last-child .trip:last-child:not(.open)>a::before{right:calc(100% - 6px)}
+.strip .y:last-child .trip:last-child>a::before{transition:right .25s}
+.strip .y:last-child .trip:last-child .stop:last-child::before{right:auto;width:6px}
+.strip .y:last-child .trip.aside:last-child:not(.open)>a::before{right:calc(100% - 3px)}
+.strip .y:last-child .trip:last-child .stop.aside:last-child::before{width:3px}
+.strip .dot{left:0;top:3px;width:11px;height:11px}
+.strip .y>a>.dot{top:0;width:17px;height:17px;border-width:3.5px}
+.strip .aside>a>.dot{top:4px;width:3px;height:9px;border:0;border-radius:0;background:var(--line)}
+.strip .bead{left:-5.5px;top:calc(.55rem + 3px);z-index:3}
+:is(.row figure,.moment){flex-basis:calc(var(--r)*11rem)}
+/* On those pages the photos run from edge to edge, and only the way to the menu stays in the corner */
+.guided{--gap:4px}
+.guided .wrap{padding:0}
+.guided main{padding:0 0 3rem}
+.guided .bar{position:relative}
+.guided .menu{position:fixed;z-index:21;top:0;right:0;height:3.4rem;margin:0;padding:0 1rem 0 3rem;background:linear-gradient(90deg,transparent,var(--bg) 2.4rem)}
+.guided h1:not(.hidden),.leg>h3{margin:.75rem 1rem .6rem .85rem}
+.guided .sum{margin:0 1rem 1.9rem}
+.saying{font-size:1.13rem}
+.guided main .saying{margin-inline:1rem}
+.grouped-with{margin-inline:1rem}
+.guided :is(section,.shoot)>header{margin:0 1rem .65rem;gap:0 .8rem}
+.guided :is(h2,h4){font-size:1.4rem}
+.guided .next{margin:0 1rem}
+.year>h2{margin:0 1rem;padding-top:.75rem}
+.year>h2 button,.beyond{font-size:2.2rem}
+.beyond{right:1rem}
+.year.folded{gap:0;padding-bottom:1.1rem}
+.within{margin-left:1rem;font-size:1rem;line-height:1.45}
+.folded+.year:not(.folded){margin-top:2rem}
+.leg{padding-bottom:5rem}
+.leg:is(:first-child,.charted)>h3{margin-top:0}
+.leg.charted:not(:first-child){margin-top:.75rem} /* a trip with a map can't pass its title's margin on */
+.hang{display:block;margin-bottom:2.6rem}
+.shoot+.shoot{margin-top:2.6rem}
+.shoot[style*="--part"],.col{width:auto}
+.cols{display:block}
+.col+.col{margin-top:var(--gap)}
+.hang .row{flex-wrap:wrap}
+.hang[style],.hang :is(.row,.cols){width:auto!important;max-width:none}
+.hang :is(figure,.moment){flex:0 0 100%;order:var(--o,0)}
+.hang .half{flex-basis:calc(50% - 2px)}
+.whole{padding:0 1rem}
+section,.leg,.shoot{scroll-margin-top:4rem}
+section{margin-bottom:3rem}
+.sum{margin-bottom:2rem}
+.all-page .views{gap:.9rem}
+.sign{padding:.1rem 1rem .5rem}
+.stage img{inset:.75rem 0 .5rem;width:calc(100% - var(--aside,0px));height:calc(100% - 1.25rem - var(--beneath,0px))}
+.flank{--edge:0rem;--cross:2.4rem;margin:.75rem 0 .5rem}
+.show .go svg{display:none}
+.show .x{top:.25rem;right:.25rem}
+.info{padding:.5rem 1rem 1rem;align-items:start}
+.info .caption,.info .caption>*{display:block}
+.info .txt .saying{margin:.1rem 0 .4rem}
+.info:not(.unfolded) .saying{-webkit-line-clamp:8}
+.info{gap:1rem}
+.kit{gap:2rem}
+th,td{padding:0}
+td{padding-left:1.5rem}
+th a,td a{display:block;padding:.5rem 0}
+th a{white-space:normal}
+}
+@media(max-width:480px){
+.seek span{max-width:calc(100vw - 14rem)}
+.count{position:absolute;clip-path:inset(50%)} /* there's no room, but it can still be read out */
+.nothing:not(:empty){display:block;margin:2.5rem 1rem;color:var(--dim);text-align:center}
+.info{flex-wrap:wrap;gap:.35rem 1rem}
+.info .txt{flex-basis:100%}
+.info .num{margin-left:auto}
+/* Beside an upright photo there's no room for many */
+.info:not(.unfolded) .upright .saying{-webkit-line-clamp:2}
+}
+/* Keep the links in one column, even on a phone held sideways. Leave room to scroll through the years. */
+@media(max-height:420px){
+.rail{overflow-y:auto}
+.way{margin-top:.4rem;min-height:4rem;--fade:min(1rem,var(--over,1rem))}
+.foot{flex:none;padding-top:.35rem;row-gap:0}
+.foot :is(a,button){padding:.05rem 0}
+}
+/* A phone on its side: the words go beside the opened photo, which gets the full height */
+@media(max-height:560px) and (min-aspect-ratio:5/4){
+.show[open]{grid-template:minmax(0,1fr)/minmax(0,1fr) 14.5rem}
+.stage img{inset:0;width:calc(100% - var(--aside,0px));height:calc(100% - var(--beneath,0px))}
+.flank{--edge:0rem;--cross:0rem;margin:0}
+.info{flex-flow:column;align-items:stretch;justify-content:end;gap:.6rem;padding:3.25rem 1rem 1rem}
+.info .txt{flex:none}
+.info .caption,.info .caption>*{display:block;text-wrap:balance}
+.info .txt .saying{text-wrap:pretty}
+.info:not(.unfolded) .txt .saying{-webkit-line-clamp:3}
+.info.unfolded{justify-content:start;overflow-y:auto;touch-action:pan-y}
+.unfolded .saying{max-height:none}
+.info :is(.num,.save){margin:0}
+}
+
+/* Front page, Universe and Viewfinder: the photos fill the window */
+.space,.space body{overscroll-behavior:none}
+.space{scrollbar-width:none}
+.space::-webkit-scrollbar{display:none} /* older Safari */
+.space .wrap,.space main{position:static}
+.space .bar{position:fixed;left:0;right:0;background:none;box-shadow:none}
+.sky{position:fixed;inset:0;overflow:hidden}
+.sky canvas{position:absolute;inset:0;width:100%;height:100%;outline-offset:-4px}
+.sky canvas:not(.tabbed){outline:none}
+.near :is(img,i){position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;will-change:transform,opacity;pointer-events:none}
+.near i{width:1px;height:1px;background:var(--line)}
+.motion{position:fixed;z-index:12;right:1.5rem;bottom:1.1rem;font-weight:500;padding:.6rem 0;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:3px;text-underline-offset:.25em}
+.motion[hidden]{display:none}
+
+/* Front page. The name lies on top of the photos, and under the menu */
+.run{height:640vh;cursor:grab;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.gone .run{cursor:auto}
+.turning .run{cursor:grabbing}
+.still .run{height:220vh}
+.splash .sky{pointer-events:none}
+.splash .near{position:absolute;inset:0}
+.splash :is(.site,.menu){--glow:color-mix(in srgb,var(--bg) calc((1 - var(--words,0))*100%),transparent);text-shadow:0 0 .7em var(--glow),0 0 .2em var(--glow)} /* bright photos fly by behind them */
+.hero{position:fixed;z-index:5;inset:0;display:grid;align-content:center;justify-items:center;pointer-events:none}
+.title{margin:0;font-size:min(23.2vw,58vh);line-height:.8;letter-spacing:-.055em;white-space:nowrap;text-align:center}
+.title .word{display:inline-block;clip-path:inset(-.3em);padding-right:.04em} /* the letters come up from behind an edge. Safari doesn't know overflow-clip-margin and would cut off the tails of y and p */
+.title .word span{display:inline-block;opacity:0;transform:translateY(.5em);transition:transform 1.1s cubic-bezier(.16,.9,.2,1),opacity .5s}
+.splash main::after{content:"";position:fixed;z-index:4;inset:auto 0 0;height:24%;background:linear-gradient(transparent,rgb(18 17 19/.9));pointer-events:none;transition:opacity .4s}
+.gone main::after{opacity:0} /* it's there for "Scroll", and leaves with it */
+.named .title .word span{opacity:1;transform:none}
+.title .word span:nth-child(2){transition-delay:.05s}.title .word span:nth-child(3){transition-delay:.1s}.title .word span:nth-child(4){transition-delay:.15s}.title .word span:nth-child(5){transition-delay:.2s}
+.hint{position:fixed;z-index:11;left:50%;bottom:0;transform:translateX(-50%);padding:1rem 1.5rem 3.4rem;font-weight:500}
+.hint::after{content:"";position:absolute;left:50%;bottom:0;width:3px;height:2.9rem;margin-left:-1.5px;background:var(--line);transform-origin:top;animation:drip 2.2s cubic-bezier(.6,0,.2,1) infinite}
+@keyframes drip{0%{transform:scaleY(0)}55%{transform:none;transform-origin:top}56%{transform:none;transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+.roads{position:fixed;z-index:5;inset:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 0 0 1.5rem;pointer-events:none}
+.roads::before{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:32%;background:linear-gradient(transparent,var(--bg) 62%)}
+.roads a{display:flex;flex-direction:column;justify-content:end;padding:0 0 2.6rem;text-decoration:none;outline-offset:-6px}
+.roads.there a{pointer-events:auto}
+.roads b{align-self:start;font-size:clamp(2.6rem,6.35vw,7.6rem);line-height:.95;letter-spacing:-.045em;margin-left:-.04em;padding-bottom:.12em;background:linear-gradient(var(--line),var(--line)) 0 100%/0 3px no-repeat;transition:background-size .35s cubic-bezier(.2,.8,.3,1)}
+.roads span{color:var(--dim);font-size:min(1rem,1.7vw);margin-top:.5rem} /* always on one line, so the names stay level */
+.roads a:focus-visible b{background-size:100% 3px}
+.roads a:focus-visible{outline:none}
+/* Until splash.js has put them in their places. If it never comes, the names are there after a while all the same */
+.splash .hint:not([style]){visibility:hidden}
+@media(scripting:enabled){.splash:not(.flat) :is(.roads,.bar .site):not([style]){animation:late 8s step-end}}
+@keyframes late{from{opacity:0}}
+.flat .hero{position:static;padding:22vh 0 0}.flat .title .word span{opacity:1;transform:none}.flat .run,.flat .hint,.flat .motion{display:none}.flat .roads{position:static;opacity:1;padding-top:10vh}.flat .roads a{pointer-events:auto}
+
+/* The picture frame it becomes when nobody's there (easel.js). While one photo turns into the next, both add up to exactly one
+   (plus-lighter), so it doesn't get darker in between */
+.easel{--lit:1;position:fixed;z-index:100;inset:0;overflow:hidden;background:#000;line-height:1.4;white-space:nowrap;visibility:hidden;cursor:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.easel.up{visibility:visible}
+.easel.awake{cursor:auto}
+/* As long as the page is in sight, the mouse is still on it, and so is a finger. What it points at stays lit until it's dark, and is again
+   when the page is back. A browser only looks where a mouse at rest is now once something has been laid out anew: that's what the padding is for */
+.easel:not(.deep){pointer-events:none;padding-top:1px}
+.easel .night{--lit:.7}
+.easel .pics{position:absolute;inset:0;mix-blend-mode:plus-lighter;pointer-events:none}
+.easel .pics>*{position:absolute;background:#000}
+.easel img{width:100%;height:100%;opacity:var(--lit)}
+.easel p{position:absolute;margin:0;color:var(--dim);opacity:var(--lit);pointer-events:none}
+.easel b{margin-right:1.4em;color:var(--fg)}
+.easel i{font-style:normal}
+.easel .two :is(b,span){display:block;margin:0;overflow:hidden;text-overflow:ellipsis}
+.easel .brief i{display:none}
+/* With a mouse: the photo steps back to where it hangs on All, with the others around it, dim. How the way there looks is here too */
+.easel .scene{position:absolute;inset:0;transform-origin:0 0;transition:transform .9s cubic-bezier(.3,.1,.2,1)}
+.easel.awake .scene{transition:transform .75s cubic-bezier(.2,.75,.2,1)}
+.easel .around{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s}
+.easel .around img{position:absolute;object-fit:cover;opacity:0;transition:opacity .5s}
+.easel .around .came{opacity:1}
+.easel.awake .around{opacity:1;transition:opacity .7s}
+.easel.awake .around .came{opacity:calc(var(--lit)*.42);pointer-events:auto;cursor:pointer}
+/* Pointing at the way lights the wall */
+.easel.awake .scene:has(a.on:is(:hover,:focus)) .mine .came,.easel.awake .around .came:hover{opacity:calc(var(--lit)*.85);transition:opacity .3s}
+.easel.awake.movable,.easel.exploring{cursor:grab}
+.easel .pan{position:absolute;inset:0;overflow:hidden;background:#000}
+.easel .pan>div{position:absolute;inset:0}
+.easel .pan img{position:absolute;opacity:0;transition:opacity .18s}
+.easel .pan .came{opacity:calc(var(--lit)*.82)}
+.easel:not(.pulling) .pan .came:is(:hover,.chosen){opacity:var(--lit);cursor:pointer}
+.easel .pan .chosen{outline:3px solid var(--line);outline-offset:-3px}
+.easel.pulling{cursor:grabbing}
+.easel a{position:absolute;margin:-.5em -.6em;padding:.5em .6em;color:var(--fg);font-weight:500;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:3px;text-underline-offset:.22em;visibility:hidden;opacity:0;transition:opacity .3s,visibility 0s .3s}
+.easel a.on{visibility:visible;opacity:var(--lit);transition:opacity .4s .15s}
+.easel :is(p,p span,i){transition:opacity .3s}
+/* The line below the photo, with whatever else it can show (thread.js). It's the menu's, lying down, and its rings are as large beside their
+   names as they are there. The trips of a year only come once it has made room for them, and they go at once */
+.easel .thread{--soft:var(--ms,0s) cubic-bezier(.2,.75,.2,1);position:absolute;inset:auto 0 env(safe-area-inset-bottom,0px);height:3.3em;background:#000;color:var(--dim);font-size:max(17px,1em);line-height:1.3;visibility:hidden;opacity:0;transition:opacity .22s,visibility 0s .22s}
+.easel .thread.on{visibility:visible;opacity:var(--lit);transition:opacity .45s .2s}
+.easel .thread>*{position:absolute;left:0;top:0;transition:transform var(--soft),opacity .3s .18s,color .25s}
+.easel .thread button{height:100%;margin-left:calc(var(--gap)/-2);padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
+.easel .thread b{position:absolute;left:0;top:1.5em;margin:0;color:inherit;font-size:.8em;font-weight:400;line-height:1.3}
+.easel .thread .year b{top:1.18em;font-size:.94em;font-weight:700;letter-spacing:-.015em}
+.easel .thread button:is(.on,:hover){color:var(--fg)}
+.easel .thread .on b{font-weight:700}
+.easel .thread .in{opacity:0;pointer-events:none;transition:transform var(--soft),opacity .1s}
+.easel .thread button>*{margin-left:calc(var(--gap)/2)} /* it's as far to press on the left of its name as on the right */
+.easel .thread i{pointer-events:none}
+.easel.waiting :is(p,.pearl){animation:wait 1s .5s ease-in-out infinite}
+.easel .knot{position:absolute;left:0;top:.43em;width:.5em;height:.5em;box-sizing:border-box;border:.135em solid var(--line);border-radius:50%;background:#000}
+.easel .year .knot{top:.3em;width:.76em;height:.76em;border-width:.157em}
+.easel .thread .cord{top:.6125em;width:1px;height:.135em;background:var(--line);transform-origin:0 0}
+.easel .thread .pearl{left:-.5em;top:.18em;width:1em;height:1em;border-radius:50%;background:var(--fg)}
+.easel.pointed{cursor:auto}
+/* The × of an opened photo (.show .x). This one can lie right on a photo, also on a white one, so it's lighter and has a firmer edge. It comes and
+   goes with whatever else is there */
+.easel .x{position:absolute;z-index:1;top:env(safe-area-inset-top,0px);right:env(safe-area-inset-right,0px);width:2.9rem;height:2.9rem;margin:.5rem .95rem 0 0;display:grid;place-items:center;color:var(--fg);filter:drop-shadow(0 0 1px rgb(11 10 12)) drop-shadow(0 0 2px rgb(11 10 12/.6));visibility:hidden;opacity:0;transition:opacity .3s,visibility 0s .3s}
+.easel:is(.awake,.exploring) .x,.easel .thread.on~.x{visibility:visible;opacity:var(--lit);transition:opacity .4s .15s}
+.easel .x svg{width:1.6rem;height:1.6rem;fill:none;stroke:currentColor;stroke-width:2.5;opacity:.8;transition:opacity .15s;pointer-events:none}
+.easel .x:focus-visible{outline-offset:-6px}
+@media(max-width:800px){.easel .x{margin:.25rem .25rem 0 0}}
+.easel .tight1.on span,.easel .tight2.on :is(span,i),.easel .tight3.on{opacity:0}
+/* The page you've chosen lies over the cloud, and at first there's nothing to see of it but its photos, on their way (flight.js) */
+.nextpage{position:fixed;z-index:8;inset:0;width:100%;height:100%;border:0;visibility:hidden;pointer-events:none}
+.nextpage.on{visibility:visible}
+.landing,.landing body{background:none}
+.landing{overflow:hidden}
+.landing :is(.site,.menu){visibility:hidden}
+.landing figure{background:none;transform-origin:0 0;will-change:transform,opacity}
+/* The Universe and the Viewfinder draw the same photos, so of those pages it's only what lies over them */
+.over>*{z-index:19;visibility:hidden;pointer-events:none}
+.over.on .bar::before,.over.on :is(.views,.at,.hud){visibility:visible;opacity:var(--words,0);transition:none}
+.over.set>*{visibility:visible}
+.over .t{position:fixed}
+.over.on .t{visibility:visible}
+.over .reticle i{border-color:var(--lock)}
+/* The page that has taken over. It looks just like the last you saw of the front page, so that stays on top until everything is here */
+.landed .rail{view-transition-name:none}
+.landed :is(.at,.reticle i){transition:none}
+.landed::view-transition{pointer-events:none}
+.landed::view-transition-old(root){z-index:1;animation:stay 4s both;mix-blend-mode:normal}
+.landed::view-transition-new(root){animation:none;mix-blend-mode:normal}
+.landed.settled::view-transition-old(root){animation:gone .1s both}
+.landed.moved.settled::view-transition-old(root){animation-duration:.35s}
+@keyframes stay{from,to{opacity:1}}
+
+/* Universe */
+.universe body,.viewfinder body{overflow:hidden}
+.universe .bar::before{content:"";position:absolute;z-index:-1;inset:0 0 -1.5rem;background:linear-gradient(rgb(18 17 19/.85),transparent);pointer-events:none}
+.universe canvas{touch-action:none;cursor:grab}
+.universe canvas.on{cursor:pointer}.universe canvas.drag{cursor:grabbing}
+.near,.names{position:absolute;inset:0;pointer-events:none;transition:opacity .35s}
+.focus .near,.focus .names{opacity:0}
+.names span{position:absolute;z-index:3;left:0;top:0;white-space:nowrap;font-weight:700;font-size:1.15rem;letter-spacing:-.01em;text-shadow:0 0 10px var(--bg),0 0 3px var(--bg);will-change:transform}
+.sorry{position:fixed;z-index:4;left:1.5rem;bottom:1.4rem;margin:0;max-width:25rem}
+.web{position:fixed;z-index:5;inset:0;visibility:hidden}
+.focus .web{visibility:visible}
+.web svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.web line{stroke:var(--line);stroke-width:2;opacity:0;transition:opacity .5s .25s}
+.web.in line{opacity:1}
+.ph{position:absolute;transition:filter .2s}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph.main{z-index:2}
+.tag{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;text-align:center;font-weight:700;line-height:1.25;opacity:0;transition:opacity .4s .3s}
+.tag span{display:block;font-weight:400;color:#c4bfc6}
+.web .cap{position:absolute;transform:translateX(-50%);margin:0;text-align:center;white-space:nowrap;line-height:1.4;opacity:0;transition:opacity .4s .3s;font-size:.93rem}
+.web.in .tag,.web.in .cap{opacity:1}
+.cap b,.cap span{display:block}
+.cap span{color:#c4bfc6;font-variant-numeric:tabular-nums;white-space:pre}
+.trail{position:fixed;z-index:6;left:1.5rem;right:1.5rem;bottom:.8rem;display:flex;align-items:center;gap:1.5rem;min-height:2.9rem;visibility:hidden;opacity:0;transition:opacity .3s}
+.focus .trail{visibility:visible;opacity:1}
+.path{display:flex;align-items:center;gap:.6rem;flex:1;overflow:hidden}
+.path span{white-space:nowrap;color:#c4bfc6;font-size:.93rem}
+.path button{flex:none}
+.path img{height:2.3rem;width:auto}
+.do{display:flex;gap:1.5rem;flex:none}
+.do button{font-weight:500;padding:.6rem 0}
+.focus.universe .motion{display:none}
+
+/* The Map, one of the Universe's views. The page is as long as the way round the world, and scrolling moves you along it */
+.universe main{padding:0}
+.universe .run{height:0}
+.mapped body{overflow:visible}
+.mapped canvas{touch-action:pan-y}
+.mapped .sky>.names{opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+/* Its words and the near photos share one stack, so photos can pass in front of a place's name */
+.atlas{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden}
+.mapped .atlas{visibility:visible}
+.mapped .near{position:static}
+.atlas .names{z-index:9990}
+.atlas .names span{font-size:1rem;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.atlas .names .on{opacity:1;visibility:inherit}
+.arrive{position:absolute;z-index:10000;left:0;top:0;text-align:center;white-space:nowrap;--n:8;will-change:transform,opacity}
+.arrive b{display:block;font-size:min(9.5rem,calc(118vw/var(--n)));line-height:.86;letter-spacing:-.05em;text-shadow:0 0 .35em rgb(18 17 19/.5)}
+.arrive i{font-style:normal}
+.arrive span{display:block;margin-top:1rem;font-size:1.25rem;font-weight:500;text-shadow:0 0 .6em rgb(18 17 19/.9)}
+.here{position:absolute;z-index:20001;left:1.5rem;bottom:1.1rem;line-height:1.4;opacity:0;transition:opacity .3s;text-shadow:0 0 .7em var(--bg),0 0 .2em var(--bg)}
+.here::before{content:"";position:absolute;z-index:-1;inset:-3rem -5rem -1.1rem -1.5rem;background:radial-gradient(100% 100% at 0 100%,rgb(18 17 19/.85) 25%,transparent)}
+.here.on{opacity:1}
+.here.on a{pointer-events:auto}
+.here a{display:block;font-weight:700;font-size:1.1rem;text-decoration:none}
+.here span{color:#c4bfc6}
+.route{position:absolute;z-index:20001;right:1.15rem;top:4.5rem;bottom:4.5rem;display:grid;align-content:center;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.route ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;min-height:0}
+.route li{flex:0 1 1.6rem;min-height:0}
+.route button{position:relative;display:block;width:1.5rem;height:100%}
+.route button::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--line);opacity:.45}
+.route button::after{content:"";position:absolute;left:50%;top:50%;width:.55rem;height:.55rem;margin:-.275rem;box-sizing:border-box;border:2px solid var(--line);border-radius:50%;background:var(--bg)}
+.route [aria-current]::after,.route .on::after{background:var(--line);transform:scale(1.35)}
+.route span{position:absolute;right:1.6rem;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:.86rem;color:#c4bfc6;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;text-shadow:0 0 .7em var(--bg),0 0 .2em var(--bg)}
+.route :focus-visible span{opacity:1;visibility:inherit}
+.route [aria-current] span{opacity:1;visibility:inherit;color:var(--fg)}
+.route.slid span{opacity:0;visibility:hidden}
+.route.slid .on span{opacity:1;visibility:inherit;right:3.6rem;font-size:1.6rem;font-weight:700;letter-spacing:-.02em;color:var(--fg)}
+.hint[hidden],.hint.again::after{display:none}
+.hint.again{padding-bottom:1.1rem}
+
+/* Viewfinder */
+.field{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none}
+.field:focus-visible{outline:none} /* the brackets already show where you are */
+.field.drag{cursor:grabbing}
+.t{position:absolute;left:0;top:0;width:100px;height:100px;margin:-50px 0 0 -50px;pointer-events:none;will-change:transform,opacity;z-index:1}
+.t:not(.far){z-index:2}
+.t>div{position:absolute;left:50%;top:50%;translate:-50% -50%} /* laid out there, it would be rounded to whole pixels before it's enlarged */
+.t.far>div{filter:grayscale(1)}
+.real{position:absolute;left:0;top:0;transform-origin:0 0}
+.t:not(.far) .real{will-change:transform} /* its own layer, drawn at full size however small it is shown */
+.reticle{position:fixed;z-index:3;left:50%;transform:translate(-50%,-50%);pointer-events:none}
+.reticle:not([style]){visibility:hidden} /* it has no size yet */
+.reticle i{position:absolute;width:1.5rem;height:1.5rem;border:0 solid var(--fg);transition:border-color .12s}
+.reticle i:nth-child(1){left:0;top:0;border-width:3px 0 0 3px}.reticle i:nth-child(2){right:0;top:0;border-width:3px 3px 0 0}.reticle i:nth-child(3){left:0;bottom:0;border-width:0 0 3px 3px}.reticle i:nth-child(4){right:0;bottom:0;border-width:0 3px 3px 0}
+.reticle.lock i{border-color:var(--lock)} /* focus confirmed, like the green in a Canon viewfinder */
+.at{position:fixed;z-index:3;left:1.5rem;bottom:6.35rem;margin:0;max-width:calc(100vw - 3rem);pointer-events:none;user-select:none;opacity:0;transition:opacity .18s}
+.locked .at{opacity:1}
+/* Three links, each by itself: the name, the trip under it and the year. A drag that begins on one still moves the wall (viewfinder.js) */
+:is(.at,.hud) a{text-decoration:none;touch-action:none;-webkit-user-drag:none;-webkit-tap-highlight-color:transparent}
+.at>a{display:block;width:fit-content}
+.locked .at a,.at.towed a{pointer-events:auto}
+.at b{display:block;font-size:clamp(3rem,8.2vw,8rem);line-height:.88;letter-spacing:-.045em;margin-left:-.04em;text-wrap:balance}
+.at span{display:block;margin-top:.7rem;font-size:1.15rem}
+.at span a:not([hidden])+a{margin-left:.3em}
+.at span a:not([hidden]){display:inline-block} /* or touch-action wouldn't hold for it */
+:is(.at span a,.hud .when){position:relative}
+:is(.at span a,.hud .when)::before{content:"";position:absolute;inset:-.65rem -.15em} /* enough for a finger, and the lines stay as they are */
+.at span a:first-child::before{left:-.6em}.at span a:last-child::before{right:-.6em}
+.hud{position:fixed;z-index:4;inset:auto 0 0;height:3.5rem;padding:0 1.5rem;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:1.5rem;background:var(--bg);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hud .when{justify-self:start;color:var(--dim);user-select:none}
+.hud .when i{font-style:normal}
+.hud .exp{display:flex;gap:2.2rem}
+.hud .exp b{font-weight:500}
+/* The years: a band on top of that line, the same dark, so both are one. Only the mark is pink */
+.years{position:absolute;left:0;right:0;bottom:100%;height:2.25rem;background:var(--bg)}
+.scale{position:absolute;left:50%;top:0;width:min(36rem,100% - 2rem);height:calc(100% + .5rem);translate:-50% 0;color:var(--dim);font-size:.8rem;line-height:1;font-weight:500;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.scale>span{position:absolute;inset:0;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+.scale>span>span{position:absolute;left:0;top:.45rem;will-change:transform}
+.scale svg{display:block;overflow:visible;shape-rendering:crispEdges}
+.scale path{fill:none;stroke:#6f6a71;stroke-width:1}.scale path+path{stroke:var(--dim)}
+.scale b{position:absolute;top:1.02rem;translate:-50% 0;padding:.15rem .5rem .3rem;font-weight:500;transition:color .15s}
+.scale b.on{color:var(--fg)}
+.scale i{position:absolute;top:.2rem;width:3px;height:1.1rem;background:var(--line)}
+.random{justify-self:end;font-weight:700;padding:.6rem 0;background:linear-gradient(var(--line),var(--line)) 0 calc(100% - .6rem)/0 3px no-repeat;transition:background-size .35s cubic-bezier(.2,.8,.3,1),opacity .15s}
+.random:focus-visible{background-size:100% 3px}
+.viewfinder .motion{bottom:auto;top:3.1rem}
+
+@media(max-width:800px){
+.space .bar{padding:0 1rem}
+.motion{right:1rem}
+.title{font-size:min(41vw,32vh);line-height:.78;white-space:normal}
+.title .word{display:block}
+.run{height:520vh}
+.roads{grid-template-columns:1fr;grid-template-rows:repeat(3,minmax(0,1fr));padding:3rem 0 .5rem 1rem}
+.roads::before{display:none}
+.roads a{padding:0 0 1rem}
+.roads b{font-size:clamp(2.6rem,13vw,4.6rem)}
+.roads span{font-size:1rem;margin-top:.2rem}
+.universe .bar{flex-wrap:wrap;height:auto;padding-top:.45rem;gap:0 1rem}
+.universe .views{order:3;width:calc(100% + 2rem);margin:0 -1rem;padding:0 1rem;overflow:auto;scrollbar-width:none;gap:1.3rem}
+.focus.universe .views{display:none}
+.focus.universe .bar{background:linear-gradient(var(--bg) 70%,transparent)}
+.focus.universe .bar::before{display:none}
+.names span{font-size:1rem}
+.web{overflow:auto;padding:3.5rem 0 5rem}
+.web .ph{position:static;flex:none}
+.one{margin:0 auto}.one .ph{display:block;width:100%}.one img{height:auto}
+.web .cap{position:static;transform:none;margin:.7rem 1rem 0;text-align:left;white-space:normal}
+.arm{padding-top:1.1rem}
+.arm p{margin:0 1rem .4rem;font-weight:700}
+.arm p span{font-weight:400;color:#c4bfc6}
+.arm div{display:flex;gap:.5rem;overflow:auto;padding:0 1rem;scrollbar-width:none}
+.arm img{height:6rem;width:auto}
+.trail{left:0;right:0;bottom:0;padding:.3rem 1rem;background:var(--bg)}
+.arrive b{font-size:min(7rem,calc(150vw/var(--n)))}
+.arrive i{display:block}
+.here{left:1rem}
+.route{right:0;top:6.5rem}
+.route.signed:not(.slid) [aria-current] span{opacity:0;visibility:hidden} /* the large name of the place is up, and this would lie on it (map.js) */
+.path{display:none}
+.do{flex:1;justify-content:space-between}
+.at{left:1rem;bottom:6.25rem;max-width:calc(100vw - 2rem)}
+.at b{font-size:clamp(2.6rem,14vw,5rem)}
+.at span{margin-top:.4rem;font-size:1rem}
+.hud{padding:0 1rem;grid-template-columns:1fr auto;gap:1rem}
+/* That line has no room for the day. It's at the end of the one under the name, and comes and goes with it */
+.hud .when{position:absolute;right:1rem;bottom:6.25rem;font-size:1rem;opacity:0;pointer-events:none;transition:opacity .18s}
+:is(.locked,.over) .hud .when{opacity:1;pointer-events:auto}
+.hud .when i{display:none} /* the day, without the time */
+.landed .hud .when{transition:none}
+.hud .exp{gap:1rem;font-size:.93rem}
+}
+/* A phone held sideways has room for the Universe's bar in one row, and none to spare for two. The front page's three stand next to each other, as on a computer */
+@media(max-width:800px) and (max-height:560px) and (min-aspect-ratio:5/4){
+.roads{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;padding:0 0 0 1rem}
+.roads b{font-size:6.35vw}
+.roads span{font-size:1.7vw}
+.universe .bar{flex-wrap:nowrap;height:var(--bar);padding-top:0;gap:1.3rem}
+.universe .views{order:0;width:auto;min-width:0;margin:0 -.5rem;padding:0 .5rem}
+/* and its bottom line has room for the day after all, before the settings */
+.hud{grid-template-columns:auto 1fr auto}
+.hud .when{position:static;font-size:inherit;opacity:1;pointer-events:auto}
+}
+@media(max-height:560px) and (min-aspect-ratio:5/4){
+.roads a{padding-bottom:1rem}.roads span{margin-top:.2rem}
+/* In the Viewfinder the name stands beside the photo, since there's no room below it */
+.at{max-width:calc(50vw - 12rem)}
+.at b{font-size:clamp(1.5rem,4.2vw,2.6rem);line-height:.95;letter-spacing:-.035em}
+.at span{margin-top:.3rem;font-size:1rem}
+/* and none for a band either: the years are in the line itself there, before Random */
+.at{bottom:4.1rem}
+.at>a{position:relative}.at>a::before{content:"";position:absolute;inset:-.65rem 0 0} /* its name is small there, and still enough for a finger */
+.years{left:auto;right:6rem;top:.6rem;bottom:auto;width:9rem;background:none}
+.scale{width:100%}
+}
+@media(min-width:801px),(max-height:560px) and (min-aspect-ratio:5/4){.splash .motion{bottom:auto;top:3.1rem}} /* clear of the last of the three */
+/* What a mouse points at lights up. Only for a real pointer: on a touch screen it would stay lit after a tap */
+@media(hover:hover) and (pointer:fine){
+.show .wide{display:grid}
+:is(.way a,.more,.foot a,.foot button,.views button,.show .go,.show .x,.show .wide,.info .save,.year>h2 button,.within a):hover,tr:hover a,.seek:hover input::placeholder,.route button:hover span{color:var(--fg)}
+:is(.site,h2 a,.under a,.whole a,.next a,.menu,.info a.where,.info .save,.do button,.here a):hover,tr:hover a{text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:3px;text-underline-offset:.22em}
+:is(.picked+.sum a,.motion):hover{text-decoration-color:var(--fg)}
+.at>a:hover b{text-decoration:underline var(--line) 3px;text-underline-offset:.08em}
+:is(.at span a,.hud .when):hover{text-decoration:underline var(--line) 3px;text-underline-offset:.22em}
+.scale:hover b.on,.scale b:hover{color:var(--fg);text-decoration:underline var(--line) 3px;text-underline-offset:.25em}
+.scale:has(b:hover) b.on:not(:hover){text-decoration:none}
+@media(min-width:801px){.y:hover>.more{opacity:1}}
+.easel .x:hover svg{opacity:1}
+.hint:hover::after{animation:none}
+.roads a:hover b,.random:hover{background-size:100% 3px}
+.ph:not(.main):hover{filter:brightness(1.2);outline:3px solid var(--fg);outline-offset:0;z-index:3}
+.route:not(.slid):hover span,.route button:hover span{opacity:1;visibility:inherit}
+.small:not(.moved):hover a:not([aria-current]){opacity:.45} /* moved: you've pulled the row along, and look at all of them (moment.js) */
+figure:hover figcaption,[data-view=scroll] .every figure:hover figcaption{opacity:1}
+[data-view=dense] .every figure:hover{transform:translate(var(--dx,0),var(--dy,0)) scale(1.35);z-index:5}
+}
+/* Small words can be pressed a little beside them too */
+@media(pointer:coarse){
+:is(.site,.views button,h2 a,.under a,.whole a,.sum a,.random,.do button,.info .save,.info a.where,.colors button){position:relative}
+:is(.site,.views button,.seek label,h2 a,.under a,.whole a,.sum a,.motion,.random,.do button,.info .save,.info a.where,.colors button)::before{content:"";position:absolute;inset:-.5rem -.55rem}
+.finding .seek button::before{inset:-.5rem -1.4rem -.5rem -.45rem}
+.finding .seek label::before{left:-1rem}
+.slim .lines::after{content:"";position:absolute;inset:-6px 0 -20px} /* room for a finger to pull */
+}
+/* Set in the page head when the device asks for less motion and the visitor hasn't chosen "Play motion" */
+.still *,.still ::before,.still ::after,.still ::backdrop{transition:none!important;animation:none!important}
+.still::view-transition-group(*),.still::view-transition-old(*),.still::view-transition-new(*){animation:none!important}

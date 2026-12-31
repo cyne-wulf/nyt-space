@@ -1,0 +1,31 @@
+/* Between the Timeline and the Universe or the Viewfinder (between.js). Only asked for when somebody is about to go, so nothing here may be
+   needed by a page that's just being read */
+.crossing .rail{view-transition-name:none}
+/* What's drawn of the other page: over this one, or behind it */
+.between{position:fixed;z-index:40;left:0;top:0;width:100vw;height:100%;overflow:hidden;visibility:hidden;pointer-events:none}
+.between.on{visibility:visible}
+.between canvas{position:absolute;inset:0;width:100%;height:100%}
+.between>img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;will-change:transform,opacity}
+.between.behind{z-index:-1}
+.viewfinder .between.beneath{z-index:2;height:100lvh} /* under what that page says about the photo in focus, which goes while they set out (into.js) */
+/* What the other page has over its photos */
+.between-words{color:var(--fg);font:400 1rem/1.5 "Hanken Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.between-words .menu{position:static;height:auto;margin:0 -.6rem 0 auto;padding:.6rem;background:none} /* the incoming page's right edge */
+.between-words.on :is(.site,.menu,.reticle){visibility:visible;opacity:var(--words,0);transition:none}
+.between-words.on :is(.site,.menu,.back,.reticle,.views,.at,.hud),.between-words.on .bar::before{will-change:opacity} /* drawn before they're seen, or the first of them would hold up a frame */
+/* Into the cloud the Timeline begins as (into.js): that page lies over this one, drawn from the start and as good as out of sight, so
+   it's there in the frame it's wanted. As tall as the window gets once a phone's address bar is gone, like its cloud */
+.between-cloud{z-index:41;height:100lvh;visibility:visible;opacity:.002;will-change:opacity}
+.going-in :is(.bar>:not(.menu),.names,.tip,.hint,.reticle,.at,.hud,.motion){pointer-events:none}
+
+/* Pull back (pullback.js): the page is a sheet by then, and what it's in front of lies under it */
+.sheeted{overflow:hidden}
+.between-field{position:fixed;z-index:-1;inset:0;overflow:hidden;will-change:transform}
+.between-held{position:fixed;z-index:31;left:0;top:0;max-width:none;transform-origin:0 0;will-change:transform,opacity;pointer-events:none}
+.between-menu{pointer-events:none}
+
+/* Along the line (alongline.js): the new scene lies under the Timeline until everything has got there */
+.linewise body,.linewise .bar{background:none;box-shadow:none}
+.bare-line :is(a,.stop)::before{visibility:hidden}
+.between-line{position:fixed;z-index:41;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.between-line path{fill:none;stroke:var(--line);stroke-width:3}
